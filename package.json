@@ -1,0 +1,8 @@
+{
+  "name": "gt-plugin",
+  "version": "0.1.0",
+  "description": "米游社极验（slide/bind）自动过码，Yunzai 插件",
+  "type": "module",
+  "main": "index.js",
+  "private": true
+}
