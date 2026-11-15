@@ -50,13 +50,38 @@ function ensureDeviceId (cfg) {
   return cfg.deviceId
 }
 
-async function resolveSession (e, cfg) {
-  let cookie = cfg.cookie
+async function findCookie (e, cfg) {
+  const sources = []
   try {
     const noteUser = await e.runtime?.NoteUser?.create?.(e.user_id)
-    const mysUser = noteUser?.getMysUser?.()
-    if (mysUser?.ck) cookie = mysUser.ck
-  } catch {}
+    if (noteUser) {
+      sources.push(['noteUser.ck', noteUser.ck])
+      let mys = noteUser.getMysUser?.()
+      if (mys && typeof mys.then === 'function') mys = await mys
+      mys = mys || {}
+      sources.push(['mysUser.ck', mys.ck], ['mysUser.cookie', mys.cookie])
+      const users = noteUser.mysUsers
+      if (users && typeof users === 'object') {
+        for (const key of Object.keys(users)) {
+          sources.push([`mysUsers.${key}.ck`, users[key]?.ck])
+          sources.push([`mysUsers.${key}.cookie`, users[key]?.cookie])
+        }
+      }
+    }
+  } catch (err) {
+    safeLog(err)
+  }
+  sources.push(['config.cookie', cfg.cookie])
+
+  const hit = sources.find(([, v]) => typeof v === 'string' && v.length > 10)
+  if (hit) {
+    try { if (typeof logger !== 'undefined' && logger?.mark) logger.mark(`[GT-Plugin] cookie 来源: ${hit[0]}`) } catch {}
+  }
+  return hit ? hit[1] : ''
+}
+
+async function resolveSession (e, cfg) {
+  const cookie = await findCookie(e, cfg)
   if (!cookie) {
     throw new Error('请先绑定米游社账号，再发这个指令')
   }
