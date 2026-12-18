@@ -105,7 +105,7 @@ export class GTVerify extends Base {
         { reg: '^#米游社验证状态$', fnc: 'status' }
       ],
       handler: [
-        { key: 'mys.req.err', fnc: 'mysReqErrHandler' }
+        { key: 'mys.req.err', fn: 'mysReqErrHandler' }
       ]
     })
     this.last = null
